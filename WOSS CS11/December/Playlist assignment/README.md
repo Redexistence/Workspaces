@@ -1,8 +1,8 @@
-# 🎵 Pygame Playlist Generator
+# Pygame Playlist Generator
 
 A collection of progressively more advanced playlist assignments built with Python and Pygame. Each level introduces new features, from displaying a preset song library to creating and managing playlists through a graphical interface.
 
-## 📁 Project Files
+## Project Files
 
 | File | Description |
 |---|---|
@@ -15,7 +15,7 @@ A collection of progressively more advanced playlist assignments built with Pyth
 | `song.txt` | Stores the music library using the `Song Title - Artist Name (Genre)` format. |
 | `generated_playlist.txt` | Created by Level 4+ to store the most recently generated playlist. |
 
-## 🚀 Levels
+## Levels
 
 ### Level 2
 
@@ -57,7 +57,7 @@ A collection of progressively more advanced playlist assignments built with Pyth
 - Replaces `generated_playlist.txt` with the newly generated playlist.
 - Provides in-app controls for adding, removing, and deduplicating library songs.
 
-## 📝 Song Format
+## Song Format
 
 Add songs to `song.txt` using this format:
 
@@ -72,7 +72,7 @@ Blinding Lights - The Weeknd (Pop, Synth-pop)
 Bohemian Rhapsody - Queen (Rock, Classic Rock)
 ```
 
-## ▶️ Running a Level
+## Running a Level
 
 Run any level from the project folder:
 

@@ -1,69 +1,75 @@
-"""
-Playlist Generator - Level 3
-"""
+# Playlist Generator - Level 3
+# Asks the user for a genre, then shows the matching songs in a Pygame window.
 
 import pygame
 
 
-def load_font(size, bold=False):
-    # Safe font load
-    font = pygame.font.Font(None, size)
-    if bold:
-        font.set_bold(True)
-    return font
+# Returns the genres of one song as a lowercase list.
+# Example: "Starboy - The Weeknd (Pop, R&B)" gives ["pop", "r&b"]
+def get_genres(song):
+    if "(" not in song:
+        return []
+    # Take the text after "(" and remove the ")" at the end -> "Pop, R&B"
+    inside = song.split("(")[1].replace(")", "")
+    genres = []
+    # Split "Pop, R&B" at the commas and clean up each piece
+    for genre in inside.split(","):
+        genres.append(genre.strip().lower())
+    return genres
 
 
-
-def get_songs_by_genre(song_library, target_genre):
-    # Song by genre
-    matched = []
+# Returns a new list with only the songs that have the chosen genre.
+def get_songs_by_genre(song_library, genre):
+    matches = []
+    # Check every song; keep it if the genre is one of its genres
     for song in song_library:
-        if "(" in song and ")" in song:
-            genres_part = song.split("(", 1)[1].split(")", 1)[0]
-            genres_list = [g.strip().lower() for g in genres_part.split(",")]
-            if target_genre.lower() in genres_list:
-                matched.append(song)
-    return matched
+        if genre.lower() in get_genres(song):
+            matches.append(song)
+    return matches
 
 
-def display_graphical_playlist(title, playlist):
-    # pygame window
+# Opens a Pygame window that shows a title and a numbered list of songs.
+# The window stays open until the user closes it.
+def display_playlist(title, playlist):
     pygame.init()
-    width, height = 820, 620
-    screen = pygame.display.set_mode((width, height))
+    screen = pygame.display.set_mode((820, 620))
     pygame.display.set_caption("Playlist Generator - Level 3")
 
-    bg_color = (24, 28, 36)
-    header_color = (100, 210, 255)
-    text_color = (240, 240, 240)
-    card_color = (38, 44, 58)
-
-    title_font = load_font(34, bold=True)
-    song_font = load_font(24)
-
+    # pygame.font.Font(None, size) uses Pygame's built-in default font
+    title_font = pygame.font.Font(None, 34)
+    song_font = pygame.font.Font(None, 24)
     clock = pygame.time.Clock()
+
     running = True
+    # Main loop: runs about 30 times per second until the window is closed
     while running:
+        # Check everything the user did since the last frame
         for event in pygame.event.get():
+            # The X button on the window was clicked
             if event.type == pygame.QUIT:
                 running = False
 
-        screen.fill(bg_color)
+        # Clear the screen with a dark background colour (red, green, blue)
+        screen.fill((24, 28, 36))
 
-        header_surf = title_font.render(title, True, header_color)
-        screen.blit(header_surf, (40, 30))
+        # render() turns text into an image, blit() draws that image at (x, y)
+        title_image = title_font.render(title, True, (100, 210, 255))
+        screen.blit(title_image, (40, 30))
 
-        y_offset = 90
-        if not playlist:
-            empty_surf = song_font.render("No songs found for this genre.", True, text_color)
-            screen.blit(empty_surf, (40, y_offset))
-        else:
-            for idx, song in enumerate(playlist, start=1):
-                pygame.draw.rect(screen, card_color, (40, y_offset - 5, width - 80, 36), border_radius=6)
-                song_surf = song_font.render(f"{idx}. {song}", True, text_color)
-                screen.blit(song_surf, (55, y_offset))
-                y_offset += 45
+        y = 90
+        if len(playlist) == 0:
+            message = song_font.render("No songs found for this genre.", True, (240, 240, 240))
+            screen.blit(message, (40, y))
 
+        # Draw each song on its own box, moving down 45 pixels every time.
+        # enumerate(..., 1) gives a number starting at 1 together with each song.
+        for number, song in enumerate(playlist, 1):
+            pygame.draw.rect(screen, (38, 44, 58), (40, y - 5, 740, 36))
+            text = song_font.render(f"{number}. {song}", True, (240, 240, 240))
+            screen.blit(text, (55, y))
+            y += 45
+
+        # Show what we just drew, then wait so the loop runs at 30 frames per second
         pygame.display.flip()
         clock.tick(30)
 
@@ -85,19 +91,20 @@ def main():
         "Starboy - The Weeknd (Pop, R&B)",
         "Humble - Kendrick Lamar (Hip-Hop, Rap)",
     ]
-
     genres = ["Pop", "Rock", "Hip-Hop", "Soul", "Synth-pop"]
 
-    print("Available Songs: ")
-    for s in songs:
-        print(s)
+    # Print the whole library in the console first
+    print("Available Songs:")
+    for song in songs:
+        print(song)
 
-    print("\nThe available genres to choose from are:", ", ".join(genres))
-    chosen_genre = input("Enter the genre: ").strip()
+    # ", ".join(genres) turns the list into one string: "Pop, Rock, ..."
+    print("\nThe available genres are:", ", ".join(genres))
+    genre = input("Enter the genre: ").strip()
 
-    playlist = get_songs_by_genre(songs, chosen_genre)
-    print(f"\nFound {len(playlist)} song(s) for genre '{chosen_genre}'. Opening graphical playlist...")
-    display_graphical_playlist(f"Generated Playlist - Genre: {chosen_genre.title()}", playlist)
+    playlist = get_songs_by_genre(songs, genre)
+    print(f"\nFound {len(playlist)} song(s) for '{genre}'. Opening the playlist window...")
+    display_playlist(f"Generated Playlist - Genre: {genre.title()}", playlist)
 
 
 if __name__ == "__main__":

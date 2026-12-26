@@ -1,92 +1,104 @@
-"""
-Playlist Generator - Level 4-
-"""
+# Playlist Generator - Level 4-
+# Loads the songs from song.txt, filters them by genre or artist,
+# and shows the result (or a "not found" message) in a Pygame window.
 
 import os
 import pygame
 
-
-def load_font(size, bold=False):
-    # Font load
-    font = pygame.font.Font(None, size)
-    if bold:
-        font.set_bold(True)
-    return font
+# Build the path to song.txt from the folder this .py file is in,
+# so it still works if the program is started from a different folder.
+SCRIPT_FOLDER = os.path.dirname(os.path.abspath(__file__))
+LIBRARY_FILE = os.path.join(SCRIPT_FOLDER, "song.txt")
 
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-LIBRARY_FILE = os.path.join(SCRIPT_DIR, "song.txt")
-
-
-def load_songs_from_file(filename):
-    # Read songs from txt
+# Reads song.txt and returns a list with one song per line.
+# Empty lines are skipped.
+def load_songs(filename):
     if not os.path.exists(filename):
         print(f"Error: '{filename}' not found.")
         return []
+
+    songs = []
+    # "with" closes the file automatically when we are done with it
     with open(filename, "r", encoding="utf-8") as file:
-        return [line.strip() for line in file if line.strip()]
+        # Read the file one line at a time
+        for line in file:
+            line = line.strip()  # remove spaces and the newline at the end
+            if line != "":
+                songs.append(line)
+    return songs
 
 
-def get_songs_by_genre(song_library, target_genre):
-    # by genre
-    matched = []
+# Returns the genres of one song as a lowercase list.
+# Example: "Starboy - The Weeknd (Pop, R&B)" gives ["pop", "r&b"]
+def get_genres(song):
+    if "(" not in song:
+        return []
+    inside = song.split("(")[1].replace(")", "")
+    genres = []
+    for genre in inside.split(","):
+        genres.append(genre.strip().lower())
+    return genres
+
+
+# Returns the artist of one song in lowercase.
+# Example: "Starboy - The Weeknd (Pop, R&B)" gives "the weeknd"
+def get_artist(song):
+    if " - " not in song:
+        return ""
+    after_dash = song.split(" - ")[1]
+    return after_dash.split("(")[0].strip().lower()
+
+
+# Returns only the songs that have the chosen genre.
+def get_songs_by_genre(song_library, genre):
+    matches = []
     for song in song_library:
-        if "(" in song and ")" in song:
-            genres_part = song.split("(", 1)[1].split(")", 1)[0]
-            genres_list = [g.strip().lower() for g in genres_part.split(",")]
-            if target_genre.lower() in genres_list:
-                matched.append(song)
-    return matched
+        if genre.lower() in get_genres(song):
+            matches.append(song)
+    return matches
 
 
-def get_songs_by_artist(song_library, target_artist):
-    # by singer
-    matched = []
+# Returns only the songs by the chosen artist.
+def get_songs_by_artist(song_library, artist):
+    matches = []
     for song in song_library:
-        if " - " in song and "(" in song:
-            artist_part = song.split(" - ", 1)[1].split("(", 1)[0].strip()
-            if artist_part.lower() == target_artist.lower():
-                matched.append(song)
-    return matched
+        if get_artist(song) == artist.lower():
+            matches.append(song)
+    return matches
 
 
-def display_graphical_playlist(title, playlist, fallback_message=""):
-    # Playlist or error not found
+# Opens a Pygame window with a title and the playlist.
+# If the playlist is empty, it shows the message in red instead.
+def display_playlist(title, playlist, message=""):
     pygame.init()
-    width, height = 860, 640
-    screen = pygame.display.set_mode((width, height))
+    screen = pygame.display.set_mode((860, 640))
     pygame.display.set_caption("Playlist Generator - Level 4-")
 
-    bg_color = (24, 28, 36)
-    header_color = (100, 210, 255)
-    text_color = (240, 240, 240)
-    warn_color = (255, 120, 120)
-    card_color = (38, 44, 58)
-
-    title_font = load_font(32, bold=True)
-    song_font = load_font(24)
-
+    title_font = pygame.font.Font(None, 32)
+    song_font = pygame.font.Font(None, 24)
     clock = pygame.time.Clock()
+
     running = True
+    # Main loop: keeps redrawing the window until the user closes it
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
 
-        screen.fill(bg_color)
-        header_surf = title_font.render(title, True, header_color)
-        screen.blit(header_surf, (40, 30))
+        screen.fill((24, 28, 36))
+        screen.blit(title_font.render(title, True, (100, 210, 255)), (40, 30))
 
-        y_offset = 95
-        if not playlist:
-            msg_surf = song_font.render(fallback_message, True, warn_color)
-            screen.blit(msg_surf, (40, y_offset))
-        else:
-            for idx, song in enumerate(playlist, start=1):
-                pygame.draw.rect(screen, card_color, (40, y_offset - 5, width - 80, 36), border_radius=6)
-                song_surf = song_font.render(f"{idx}. {song}", True, text_color)
-                screen.blit(song_surf, (55, y_offset))
-                y_offset += 45
+        y = 95
+        if len(playlist) == 0:
+            screen.blit(song_font.render(message, True, (255, 120, 120)), (40, y))
+
+        # Draw each song in a box, 45 pixels below the one before it
+        for number, song in enumerate(playlist, 1):
+            pygame.draw.rect(screen, (38, 44, 58), (40, y - 5, 780, 36))
+            text = song_font.render(f"{number}. {song}", True, (240, 240, 240))
+            screen.blit(text, (55, y))
+            y += 45
 
         pygame.display.flip()
         clock.tick(30)
@@ -95,38 +107,35 @@ def display_graphical_playlist(title, playlist, fallback_message=""):
 
 
 def main():
-    songs = load_songs_from_file(LIBRARY_FILE)
-    if not songs:
+    songs = load_songs(LIBRARY_FILE)
+    # Stop the program if the file was missing or empty
+    if len(songs) == 0:
         return
 
-    print("Available Library Songs: ")
-    for s in songs:
-        print(s)
+    print("Available Library Songs:")
+    for song in songs:
+        print(song)
 
     choice = input("\nFilter by 'Genre' or 'Artist'? ").strip().lower()
 
     if choice == "artist":
         artist = input("Enter the artist name: ").strip()
         playlist = get_songs_by_artist(songs, artist)
-        if not playlist:
-            msg = f"Artist '{artist}' not found in the library. Please try a different artist."
-            print(msg)
-            display_graphical_playlist("Artist Search Result", [], msg)
-        else:
-            for s in playlist:
-                print(s)
-            display_graphical_playlist(f"Playlist - Artist: {artist.title()}", playlist)
+        title = f"Playlist - Artist: {artist.title()}"
+        not_found = f"Artist '{artist}' is not in the library. Please try a different artist."
     else:
         genre = input("Enter the genre: ").strip()
         playlist = get_songs_by_genre(songs, genre)
-        if not playlist:
-            msg = f"No songs match '{genre}'. Please try different genres."
-            print(msg)
-            display_graphical_playlist("Genre Search Result", [], msg)
-        else:
-            for s in playlist:
-                print(s)
-            display_graphical_playlist(f"Playlist - Genre: {genre.title()}", playlist)
+        title = f"Playlist - Genre: {genre.title()}"
+        not_found = f"No songs match '{genre}'. Please try a different genre."
+
+    if len(playlist) == 0:
+        print(not_found)
+        display_playlist("Search Result", [], not_found)
+    else:
+        for song in playlist:
+            print(song)
+        display_playlist(title, playlist)
 
 
 if __name__ == "__main__":
